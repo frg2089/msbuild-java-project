@@ -6,5 +6,6 @@
     "*.*proj": "xml",
     "*.slnx": "xml",
   },
-  "xml.format.maxLineWidth": 0
+  "xml.format.maxLineWidth": 0,
+  "dotnet.defaultSolution": "Shimakaze.Java.Sdk.slnx"
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Xml.Linq;
 using Microsoft.Build.Framework;
@@ -73,8 +74,15 @@ public sealed class ResolveMavenReferencesTask : Task
 
             var filename = item.GetMetadata("ArtifactFilename");
             var shouldPack = !string.Equals(item.GetMetadata("Pack"), "false", StringComparison.OrdinalIgnoreCase);
+            var exclusions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var rawExclusions = item.GetMetadata("Exclusions");
+            if (!string.IsNullOrWhiteSpace(rawExclusions))
+            {
+                foreach (var ex in rawExclusions.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+                    exclusions.Add(ex.Trim());
+            }
 
-            if (!ResolveArtifactRecursive(groupId, artifactId, version, repoUrl, filename, shouldPack, localRepo, mirrors, visited, resolved, pack))
+            if (!ResolveArtifactRecursive(groupId, artifactId, version, repoUrl, filename, shouldPack, localRepo, mirrors, visited, exclusions, resolved, pack))
                 return false;
         }
 
@@ -93,11 +101,12 @@ public sealed class ResolveMavenReferencesTask : Task
         string localRepo,
         List<(string MirrorOf, string Url)> mirrors,
         HashSet<string> visited,
+        HashSet<string> exclusions,
         List<ITaskItem> resolved,
         List<ITaskItem> pack)
     {
-        var key = $"{groupId}:{artifactId}:{version}";
-        if (!visited.Add(key))
+        var key = $"{groupId}:{artifactId}";
+        if (exclusions.Contains(key) || exclusions.Contains($"{groupId}:*") || !visited.Add(key))
             return true;
 
         var groupPath = groupId.Replace('.', '/');
@@ -123,26 +132,23 @@ public sealed class ResolveMavenReferencesTask : Task
 
         try
         {
-            var doc = XDocument.Load(pomFile);
-            var root = doc.Root;
-            if (root is null)
-                return true;
-
-            var ns = root.Name.Namespace;
             var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 ["project.groupId"] = groupId,
                 ["project.artifactId"] = artifactId,
                 ["project.version"] = version
             };
+            var depMgmt = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-            var propsElem = root.Element(ns + "properties");
-            if (propsElem is not null)
-            {
-                foreach (var p in propsElem.Elements())
-                    props[p.Name.LocalName] = p.Value.Trim();
-            }
+            var doc = XDocument.Load(pomFile);
+            if (doc.Root is not null)
+                LoadPomMetadata(doc.Root, repoUrl, localRepo, props, depMgmt);
 
+            var root = doc.Root;
+            if (root is null)
+                return true;
+
+            var ns = root.Name.Namespace;
             var depsElem = root.Element(ns + "dependencies");
             if (depsElem is not null)
             {
@@ -162,10 +168,26 @@ public sealed class ResolveMavenReferencesTask : Task
                     var depArtifact = ResolveProps(dep.Element(ns + "artifactId")?.Value?.Trim(), props);
                     var depVersion = ResolveProps(dep.Element(ns + "version")?.Value?.Trim(), props);
 
+                    if (string.IsNullOrWhiteSpace(depVersion) && !string.IsNullOrWhiteSpace(depGroup) && !string.IsNullOrWhiteSpace(depArtifact))
+                        depMgmt.TryGetValue($"{depGroup}:{depArtifact}", out depVersion);
+
                     if (string.IsNullOrWhiteSpace(depGroup) || string.IsNullOrWhiteSpace(depArtifact) || string.IsNullOrWhiteSpace(depVersion))
                         continue;
 
-                    if (!ResolveArtifactRecursive(depGroup!, depArtifact!, depVersion!, repoUrl, null, shouldPack, localRepo, mirrors, visited, resolved, pack))
+                    var childExclusions = new HashSet<string>(exclusions, StringComparer.OrdinalIgnoreCase);
+                    var depExclusions = dep.Element(ns + "exclusions");
+                    if (depExclusions is not null)
+                    {
+                        foreach (var ex in depExclusions.Elements(ns + "exclusion"))
+                        {
+                            var exGroup = ResolveProps(ex.Element(ns + "groupId")?.Value?.Trim(), props);
+                            var exArtifact = ResolveProps(ex.Element(ns + "artifactId")?.Value?.Trim(), props);
+                            if (!string.IsNullOrWhiteSpace(exGroup) && !string.IsNullOrWhiteSpace(exArtifact))
+                                childExclusions.Add($"{exGroup}:{exArtifact}");
+                        }
+                    }
+
+                    if (!ResolveArtifactRecursive(depGroup!, depArtifact!, depVersion!, repoUrl, null, shouldPack, localRepo, mirrors, visited, childExclusions, resolved, pack))
                         return false;
                 }
             }
@@ -176,6 +198,54 @@ public sealed class ResolveMavenReferencesTask : Task
         }
 
         return true;
+    }
+
+    private void LoadPomMetadata(
+        XElement root,
+        string repoUrl,
+        string localRepo,
+        Dictionary<string, string> props,
+        Dictionary<string, string> depMgmt)
+    {
+        var ns = root.Name.Namespace;
+        var parentElem = root.Element(ns + "parent");
+        if (parentElem is not null)
+        {
+            var pGroup = parentElem.Element(ns + "groupId")?.Value?.Trim();
+            var pArtifact = parentElem.Element(ns + "artifactId")?.Value?.Trim();
+            var pVersion = parentElem.Element(ns + "version")?.Value?.Trim();
+            if (!string.IsNullOrWhiteSpace(pGroup) && !string.IsNullOrWhiteSpace(pArtifact) && !string.IsNullOrWhiteSpace(pVersion))
+            {
+                var pGroupPath = pGroup!.Replace('.', '/');
+                var pPomFile = Path.Combine(localRepo, pGroup.Replace('.', Path.DirectorySeparatorChar), pArtifact!, pVersion!, $"{pArtifact}-{pVersion}.pom");
+                if (DownloadIfMissing($"{repoUrl.TrimEnd('/')}/{pGroupPath}/{pArtifact}/{pVersion}/{pArtifact}-{pVersion}.pom", pPomFile, optional: true) && File.Exists(pPomFile))
+                {
+                    var pDoc = XDocument.Load(pPomFile);
+                    if (pDoc.Root is not null)
+                        LoadPomMetadata(pDoc.Root, repoUrl, localRepo, props, depMgmt);
+                }
+            }
+        }
+
+        var propsElem = root.Element(ns + "properties");
+        if (propsElem is not null)
+        {
+            foreach (var p in propsElem.Elements())
+                props[p.Name.LocalName] = p.Value.Trim();
+        }
+
+        var depMgmtElem = root.Element(ns + "dependencyManagement")?.Element(ns + "dependencies");
+        if (depMgmtElem is not null)
+        {
+            foreach (var dep in depMgmtElem.Elements(ns + "dependency"))
+            {
+                var dGroup = ResolveProps(dep.Element(ns + "groupId")?.Value?.Trim(), props);
+                var dArtifact = ResolveProps(dep.Element(ns + "artifactId")?.Value?.Trim(), props);
+                var dVersion = ResolveProps(dep.Element(ns + "version")?.Value?.Trim(), props);
+                if (!string.IsNullOrWhiteSpace(dGroup) && !string.IsNullOrWhiteSpace(dArtifact) && !string.IsNullOrWhiteSpace(dVersion))
+                    depMgmt[$"{dGroup}:{dArtifact}"] = dVersion!;
+            }
+        }
     }
 
     private bool DownloadIfMissing(string url, string targetFile, bool optional = false)
@@ -197,8 +267,11 @@ public sealed class ResolveMavenReferencesTask : Task
             if (File.Exists(targetFile))
                 File.Delete(targetFile);
             if (optional)
+            {
+                Log.LogWarning($"下载可选 Maven 制品失败 ({url}): {ex.Message}");
                 return false;
-            Log.LogError($"下载 Maven 制品失败 ({url}): {ex.Message}");
+            }
+            Log.LogError($"下载 Maven 制品失败 ({url}):\n{ex}");
             return false;
         }
     }

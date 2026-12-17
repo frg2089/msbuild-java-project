@@ -17,7 +17,9 @@
       <!-- 去掉 TargetFramework 的 jdk 前缀 -->
       <_TargetFrameworkVersion Condition="$(TargetFramework.StartsWith('jdk'))">$(TargetFramework.Substring(3))</_TargetFrameworkVersion>
       <!-- 拼接 Classpath -->
-      <_CompileClasspath Condition=" '@(Reference)' != '' ">@(Reference -> '%(Identity)', ';')</_CompileClasspath>
+      <_PathSeparator Condition=" '$(OS)' == 'Windows_NT' ">%3B</_PathSeparator>
+      <_PathSeparator Condition=" '$(OS)' != 'Windows_NT' ">:</_PathSeparator>
+      <_CompileClasspath Condition=" '@(Reference)' != '' ">@(Reference -> '%(Identity)', '$(_PathSeparator)')</_CompileClasspath>
     </PropertyGroup>
 
     <ItemGroup>

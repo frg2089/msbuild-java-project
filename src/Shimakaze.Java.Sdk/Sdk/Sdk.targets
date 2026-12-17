@@ -83,8 +83,10 @@
     <PropertyGroup>
       <RunCommand Condition=" '$(RunCommand)' == '' ">java</RunCommand>
       <RunWorkingDirectory Condition=" '$(RunWorkingDirectory)' == '' ">$(MSBuildProjectDirectory)</RunWorkingDirectory>
+      <_PathSeparator Condition=" '$(OS)' == 'Windows_NT' ">%3B</_PathSeparator>
+      <_PathSeparator Condition=" '$(OS)' != 'Windows_NT' ">:</_PathSeparator>
       <_RunClasspath>$(MSBuildProjectDirectory)\$(OutputPath.TrimEnd('\'))</_RunClasspath>
-      <_RunClasspath Condition=" '@(Reference)' != '' ">$(_RunClasspath);@(Reference -> '%(Identity)', ';')</_RunClasspath>
+      <_RunClasspath Condition=" '@(Reference)' != '' ">$(_RunClasspath)$(_PathSeparator)@(Reference -> '%(Identity)', '$(_PathSeparator)')</_RunClasspath>
     </PropertyGroup>
     <ItemGroup>
       <_RunArgs Include="-Xms$(JvmMinHeapSize)" Condition=" '$(JvmMinHeapSize)' != '' " />
