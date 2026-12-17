@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <PropertyGroup>
+    <MavenCachePath Condition=" '$(MavenCachePath)' == '' ">$(MSBuildProjectDirectory)\$(IntermediateOutputPath)maven\</MavenCachePath>
+  </PropertyGroup>
+
+  <Target Name="ResolveMavenReferences" Condition=" '@(MavenPackageReference)' != '' ">
+    <ItemGroup>
+      <MavenPackageReference Update="@(MavenPackageReference)">
+        <Repository Condition=" '%(Repository)' == '' ">Central</Repository>
+        <Pack Condition=" '%(Pack)' == '' ">True</Pack>
+        <AllowInsecureHttp Condition=" '%(AllowInsecureHttp)' == '' ">False</AllowInsecureHttp>
+      </MavenPackageReference>
+    </ItemGroup>
+
+    <!-- 校验必填元数据与格式 -->
+    <Error
+      Condition=" '%(MavenPackageReference.Version)' == '' "
+      Text="MavenPackageReference '%(MavenPackageReference.Identity)' 缺少必填的 Version 元数据。" />
+    <Error
+      Condition=" !$([System.String]::Copy('%(MavenPackageReference.Identity)').Contains(':')) "
+      Text="MavenPackageReference '%(MavenPackageReference.Identity)' 格式无效，应为 'groupId:artifactId'。" />
+
+    <ItemGroup>
+      <_MavenResolved Include="@(MavenPackageReference)">
+        <_GroupId>$([System.String]::Copy('%(Identity)').Split(':')[0])</_GroupId>
+        <_ArtifactId>$([System.String]::Copy('%(Identity)').Split(':')[1])</_ArtifactId>
+        <_GroupPath>$([System.String]::Copy('%(Identity)').Split(':')[0].Replace('.', '/'))</_GroupPath>
+        <_RepoUrl Condition=" '%(Repository)' == 'Central' ">https://repo1.maven.org/maven2</_RepoUrl>
+        <_RepoUrl Condition=" '%(Repository)' == 'Google' ">https://dl.google.com/dl/android/maven2</_RepoUrl>
+        <_RepoUrl Condition=" '%(Repository)' != 'Central' and '%(Repository)' != 'Google' ">$([System.String]::Copy('%(Repository)').TrimEnd('/'))</_RepoUrl>
+        <_Filename Condition=" '%(ArtifactFilename)' != '' ">%(ArtifactFilename)</_Filename>
+        <_Filename Condition=" '%(ArtifactFilename)' == '' ">$([System.String]::Copy('%(Identity)').Split(':')[1])-%(Version).jar</_Filename>
+      </_MavenResolved>
+    </ItemGroup>
+
+    <!-- 校验 HTTP 安全性 -->
+    <Error
+      Condition=" $([System.String]::Copy('%(_MavenResolved._RepoUrl)').StartsWith('http://')) and '%(_MavenResolved.AllowInsecureHttp)' != 'True' "
+      Text="MavenPackageReference '%(_MavenResolved.Identity)' 使用了不安全的 http:// 仓库 (%(_MavenResolved._RepoUrl))，如需允许请显式设置 AllowInsecureHttp=&quot;true&quot;。" />
+
+    <MakeDir Directories="$(MavenCachePath)" />
+
+    <DownloadFile
+      SourceUrl="%(_MavenResolved._RepoUrl)/%(_MavenResolved._GroupPath)/%(_MavenResolved._ArtifactId)/%(_MavenResolved.Version)/%(_MavenResolved._Filename)"
+      DestinationFolder="$(MavenCachePath)"
+      SkipUnchangedFiles="true" />
+
+    <ItemGroup>
+      <Reference Include="$(MavenCachePath)%(_MavenResolved._Filename)" />
+      <_PublishFiles Include="$(MavenCachePath)%(_MavenResolved._Filename)" Condition=" '%(_MavenResolved.Pack)' == 'True' " />
+    </ItemGroup>
+  </Target>
+
+</Project>

@@ -18,6 +18,7 @@
   <Import Project="$(MSBuildProjectFullPath).user" Condition="Exists('$(MSBuildProjectFullPath).user')" />
   <Import Project="$(MSBuildThisFileDirectory)Compile\Compile.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Pack\PackJar.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)Maven\Maven.targets" />
 
   <Target Name="CopyResources" Condition=" '@(Resource)' != '' ">
     <Copy
@@ -26,7 +27,7 @@
       SkipUnchangedFiles="true" />
   </Target>
 
-  <Target Name="Build" DependsOnTargets="CopyResources">
+  <Target Name="Build" DependsOnTargets="ResolveMavenReferences;CopyResources">
     <CallTarget Targets="$(CompileTargets)" />
   </Target>
 
@@ -44,7 +45,7 @@
 
   <Target Name="Rebuild" DependsOnTargets="Clean;Build" />
 
-  <Target Name="Restore" />
+  <Target Name="Restore" DependsOnTargets="ResolveMavenReferences" />
 
   <Target Name="Test" DependsOnTargets="Build" />
 
