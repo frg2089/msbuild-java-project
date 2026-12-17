@@ -51,7 +51,8 @@ jobs:
         id: gitversion
         run: |
           "### Version Information" >> $env:GITHUB_STEP_SUMMARY
-          '```' >> $env:GITHUB_STEP_SUMMARY$Version = dotnet tool run gitver | ConvertFrom-Json
+          '```' >> $env:GITHUB_STEP_SUMMARY
+          $Version = dotnet tool run gitver | ConvertFrom-Json
           $Version >>$env:GITHUB_STEP_SUMMARY
           '```' >> $env:GITHUB_STEP_SUMMARY
           @"
