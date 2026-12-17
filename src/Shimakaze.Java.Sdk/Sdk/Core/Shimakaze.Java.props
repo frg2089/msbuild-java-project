@@ -3,10 +3,11 @@
 
   <PropertyGroup>
     <!-- 源文件编码格式 -->
-    <DefaultEncoding>UTF-8</DefaultEncoding>
+    <DefaultEncoding Condition=" '$(DefaultEncoding)' == '' ">UTF-8</DefaultEncoding>
+    <JvmEncoding Condition=" '$(JvmEncoding)' == '' ">UTF-8</JvmEncoding>
 
-    <SourcePath>src\java</SourcePath>
-    <ResourcePath>src\resources</ResourcePath>
+    <SourcePath Condition=" '$(SourcePath)' == '' ">src\java</SourcePath>
+    <ResourcePath Condition=" '$(ResourcePath)' == '' ">src\resources</ResourcePath>
   </PropertyGroup>
 
 </Project>

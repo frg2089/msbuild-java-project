@@ -87,10 +87,15 @@
       <_RunClasspath Condition=" '@(Reference)' != '' ">$(_RunClasspath);@(Reference -> '%(Identity)', ';')</_RunClasspath>
     </PropertyGroup>
     <ItemGroup>
+      <_RunArgs Include="-Xms$(JvmMinHeapSize)" Condition=" '$(JvmMinHeapSize)' != '' " />
+      <_RunArgs Include="-Xmx$(JvmMaxHeapSize)" Condition=" '$(JvmMaxHeapSize)' != '' " />
+      <_RunArgs Include="-XX:MaxMetaspaceSize=$(JvmMaxMetaspaceSize)" Condition=" '$(JvmMaxMetaspaceSize)' != '' " />
+      <_RunArgs Include="-XX:+Use$(JvmGc)GC" Condition=" '$(JvmGc)' != '' " />
+      <_RunArgs Include="-Dfile.encoding=$(JvmEncoding)" Condition=" '$(JvmEncoding)' != '' " />
+      <_RunArgs Include="--enable-preview" Condition=" '$(JvmEnablePreview)' == 'True' " />
       <_RunArgs Include="@(JvmArgs)" Condition=" '@(JvmArgs)' != '' " />
       <_RunArgs Include="-cp &quot;$(_RunClasspath)&quot;" />
       <_RunArgs Include="$(StartupObject)" />
-      <_RunArgs Include="@(StartArgs)" Condition=" '@(StartArgs)' != '' " />
     </ItemGroup>
     <PropertyGroup>
       <RunArguments>@(_RunArgs, ' ')</RunArguments>
