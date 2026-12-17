@@ -2,7 +2,7 @@
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 
   <Target Name="CheckPlatform">
-    <Error Condition="'$(TargetFramework)' == ''" Text="未设置 TargetFramework 属性" />
+    <Error Code="JSDK0001" Condition="'$(TargetFramework)' == ''" Text="The TargetFramework property is not set." />
   </Target>
 
 

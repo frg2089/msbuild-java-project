@@ -56,7 +56,7 @@ public sealed class ResolveMavenReferencesTask : Task
             var parts = identity.Split(':');
             if (parts.Length != 2 || string.IsNullOrWhiteSpace(parts[0]) || string.IsNullOrWhiteSpace(parts[1]))
             {
-                Log.LogError($"MavenPackageReference '{identity}' 格式无效，应为 'groupId:artifactId'。");
+                Log.LogError(null, "JSDK1001", null, null, 0, 0, 0, 0, $"Invalid MavenPackageReference '{identity}': expected 'groupId:artifactId'.");
                 return false;
             }
 
@@ -68,7 +68,7 @@ public sealed class ResolveMavenReferencesTask : Task
 
             if (string.IsNullOrWhiteSpace(version))
             {
-                Log.LogError($"MavenPackageReference '{identity}' 缺少必填的 Version 元数据（也未在 MavenPackageVersion 中定义）。");
+                Log.LogError(null, "JSDK1002", null, null, 0, 0, 0, 0, $"MavenPackageReference '{identity}' is missing the required Version metadata (and no MavenPackageVersion was found).");
                 return false;
             }
 
@@ -83,7 +83,7 @@ public sealed class ResolveMavenReferencesTask : Task
             var allowInsecureHttp = string.Equals(item.GetMetadata("AllowInsecureHttp"), "true", StringComparison.OrdinalIgnoreCase);
             if (repoUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !allowInsecureHttp)
             {
-                Log.LogError($"MavenPackageReference '{identity}' 使用了不安全的 http:// 仓库 ({repoUrl})，如需允许请显式设置 AllowInsecureHttp=\"true\"。");
+                Log.LogError(null, "JSDK1003", null, null, 0, 0, 0, 0, $"MavenPackageReference '{identity}' uses an insecure http:// repository ({repoUrl}). Set AllowInsecureHttp=\"true\" to allow it.");
                 return false;
             }
 
@@ -209,7 +209,7 @@ public sealed class ResolveMavenReferencesTask : Task
         }
         catch (Exception ex)
         {
-            Log.LogWarning($"解析 POM 失败 ({pomFile}): {ex.Message}");
+            Log.LogWarning(null, "JSDK2001", null, null, 0, 0, 0, 0, $"Failed to parse POM ({pomFile}): {ex.Message}");
         }
 
         return true;
@@ -283,10 +283,10 @@ public sealed class ResolveMavenReferencesTask : Task
                 File.Delete(targetFile);
             if (optional)
             {
-                Log.LogWarning($"下载可选 Maven 制品失败 ({url}): {ex.Message}");
+                Log.LogWarning(null, "JSDK2002", null, null, 0, 0, 0, 0, $"Failed to download optional Maven artifact ({url}): {ex.Message}");
                 return false;
             }
-            Log.LogError($"下载 Maven 制品失败 ({url}):\n{ex}");
+            Log.LogError(null, "JSDK1004", null, null, 0, 0, 0, 0, $"Failed to download Maven artifact ({url}):\n{ex}");
             return false;
         }
     }
@@ -340,7 +340,7 @@ public sealed class ResolveMavenReferencesTask : Task
         }
         catch (Exception ex)
         {
-            Log.LogWarning($"读取 Maven settings.xml 失败 ({settingsFile}): {ex.Message}");
+            Log.LogWarning(null, "JSDK2003", null, null, 0, 0, 0, 0, $"Failed to read Maven settings.xml ({settingsFile}): {ex.Message}");
         }
 
         return (defaultRepo, mirrors);
