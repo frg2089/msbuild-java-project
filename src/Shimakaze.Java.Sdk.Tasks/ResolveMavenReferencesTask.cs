@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Net.Http;
 using System.Xml.Linq;
+
 using Microsoft.Build.Framework;
 using Microsoft.Build.Utilities;
 
@@ -15,17 +15,19 @@ public sealed class ResolveMavenReferencesTask : Task
     private static readonly HttpClient Http = new();
 
     [Required]
-    public ITaskItem[] References { get; set; } = Array.Empty<ITaskItem>();
+    public ITaskItem[] References { get; set; } = [];
+
+    public ITaskItem[] PackageVersions { get; set; } = [];
 
     public string? SettingsPath { get; set; }
 
     public string? LocalRepositoryPath { get; set; }
 
     [Output]
-    public ITaskItem[] ResolvedReferences { get; set; } = Array.Empty<ITaskItem>();
+    public ITaskItem[] ResolvedReferences { get; set; } = [];
 
     [Output]
-    public ITaskItem[] PackReferences { get; set; } = Array.Empty<ITaskItem>();
+    public ITaskItem[] PackReferences { get; set; } = [];
 
     public override bool Execute()
     {
@@ -35,6 +37,14 @@ public sealed class ResolveMavenReferencesTask : Task
         var (localRepo, mirrors) = LoadSettings();
         if (!string.IsNullOrWhiteSpace(LocalRepositoryPath))
             localRepo = LocalRepositoryPath!;
+
+        var centralVersions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pv in PackageVersions)
+        {
+            var v = pv.GetMetadata("Version");
+            if (!string.IsNullOrWhiteSpace(pv.ItemSpec) && !string.IsNullOrWhiteSpace(v))
+                centralVersions[pv.ItemSpec.Trim()] = v.Trim();
+        }
 
         var resolved = new List<ITaskItem>();
         var pack = new List<ITaskItem>();
@@ -50,10 +60,15 @@ public sealed class ResolveMavenReferencesTask : Task
                 return false;
             }
 
-            var version = item.GetMetadata("Version");
+            var version = item.GetMetadata("VersionOverride");
+            if (string.IsNullOrWhiteSpace(version))
+                version = item.GetMetadata("Version");
+            if (string.IsNullOrWhiteSpace(version))
+                centralVersions.TryGetValue(identity.Trim(), out version);
+
             if (string.IsNullOrWhiteSpace(version))
             {
-                Log.LogError($"MavenPackageReference '{identity}' 缺少必填的 Version 元数据。");
+                Log.LogError($"MavenPackageReference '{identity}' 缺少必填的 Version 元数据（也未在 MavenPackageVersion 中定义）。");
                 return false;
             }
 
@@ -78,7 +93,7 @@ public sealed class ResolveMavenReferencesTask : Task
             var rawExclusions = item.GetMetadata("Exclusions");
             if (!string.IsNullOrWhiteSpace(rawExclusions))
             {
-                foreach (var ex in rawExclusions.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+                foreach (var ex in rawExclusions.Split([';'], StringSplitOptions.RemoveEmptyEntries))
                     exclusions.Add(ex.Trim());
             }
 

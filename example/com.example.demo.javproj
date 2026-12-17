@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <MavenPackageReference Include="org.slf4j:slf4j-simple" Version="2.0.13" />
+    <MavenPackageReference Include="org.slf4j:slf4j-simple" />
   </ItemGroup>
 
   <Import Project="$(MSBuildThisFileDirectory)..\artifacts\bin\Shimakaze.Java.Sdk\release\Sdk\Sdk.targets" />

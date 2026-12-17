@@ -11,6 +11,7 @@
   <Target Name="ResolveMavenReferences" Condition=" '@(MavenPackageReference)' != '' ">
     <ResolveMavenReferencesTask
       References="@(MavenPackageReference)"
+      PackageVersions="@(MavenPackageVersion)"
       SettingsPath="$(MavenSettingsPath)"
       LocalRepositoryPath="$(MavenLocalRepositoryPath)">
       <Output TaskParameter="ResolvedReferences" ItemName="Reference" />

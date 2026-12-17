@@ -4,6 +4,9 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
+    <MavenPackageVersion Include="org.slf4j:slf4j-simple" Version="2.0.13" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
   </ItemGroup>
 </Project>

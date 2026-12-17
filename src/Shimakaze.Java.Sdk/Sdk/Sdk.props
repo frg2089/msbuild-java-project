@@ -18,6 +18,11 @@
 
   <Import Project="$(MSBuildThisFileDirectory)Core\Shimakaze.Java.props" />
 
+  <PropertyGroup>
+    <_DirectoryPackagesPropsPath>$([MSBuild]::GetPathOfFileAbove('Directory.Packages.props', '$(MSBuildProjectDirectory)'))</_DirectoryPackagesPropsPath>
+  </PropertyGroup>
+  <Import Project="$(_DirectoryPackagesPropsPath)" Condition=" '$(_DirectoryPackagesPropsPath)' != '' and '$(ManagePackageVersionsCentrally)' != 'false' " />
+
   <!-- 属性页面定义 -->
   <ItemGroup>
     <PropertyPageSchema Include="$(MSBuildThisFileDirectory)Core\JavaRules.Project.xml" Context="Project"/>
