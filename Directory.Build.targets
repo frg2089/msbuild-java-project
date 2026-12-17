@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup Condition=" '$(IsPackable)' != 'false' ">
+    <None Include="$(ReadmeFile)" Pack="true" PackagePath="\" Visible="false" Condition=" '$(ReadmeFile)' != '' " />
+  </ItemGroup>
+</Project>

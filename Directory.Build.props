@@ -1,8 +1,16 @@
 <Project>
   <!-- See https://aka.ms/dotnet/msbuild/customize for more details on customizing your build -->
   <PropertyGroup>
-
-
+    <Deterministic>True</Deterministic>
+    <Authors>Shimakaze</Authors>
+    <Copyright>Copyright © 2021 - $([System.DateTime]::Now.ToString("yyyy")) $(Authors)</Copyright>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <ReadmeFile Condition=" '$(ReadmeFile)' == '' AND Exists('$(MSBuildProjectDirectory)\ReadMe.md')">$(MSBuildProjectDirectory)\ReadMe.md</ReadmeFile>
+    <ReadmeFile Condition=" '$(ReadmeFile)' == '' AND Exists('$(MSBuildThisFileDirectory)\ReadMe.md')">$(MSBuildThisFileDirectory)\ReadMe.md</ReadmeFile>
+    <PackageReadmeFile Condition=" '$(ReadmeFile)' != '' ">ReadMe.md</PackageReadmeFile>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
   </PropertyGroup>
-  <Import Project="Directory.Version.props" Condition="Exists('Directory.Version.props')" />
+
+  <Import Project="$(MSBuildThisFileDirectory)Directory.Version.props" Condition="Exists('$(MSBuildThisFileDirectory)Directory.Version.props')" />
 </Project>

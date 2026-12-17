@@ -29,6 +29,8 @@
     <EnumValue Name="jdk23" DisplayName="Java 23" Description="面向 Java 23" />
     <EnumValue Name="jdk24" DisplayName="Java 24" Description="面向 Java 24" />
     <EnumValue Name="jdk25" DisplayName="Java 25" Description="面向 Java 25" />
+    <EnumValue Name="jdk26" DisplayName="Java 26" Description="面向 Java 26" />
+    <EnumValue Name="jdk27" DisplayName="Java 27" Description="面向 Java 27" />
   </EnumProperty>
   <StringProperty Name="StartupObject" DisplayName="启动目标" Description="主函数类所在的位置" Category="General" />
   <BoolProperty Name="EnableDefaultItems" DisplayName="启用默认项目" Description="是否启用默认项目" Category="General" />
