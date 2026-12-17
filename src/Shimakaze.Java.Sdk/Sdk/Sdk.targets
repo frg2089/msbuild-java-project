@@ -23,7 +23,7 @@
   <Target Name="CopyResources" Condition=" '@(Resource)' != '' ">
     <Copy
       SourceFiles="@(Resource)"
-      DestinationFiles="@(Resource -> '$(MSBuildProjectDirectory)\$(OutputPath)$([MSBuild]::MakeRelative(&quot;$(MSBuildProjectDirectory)\$(ResourcePath)&quot;, &quot;%(Identity)&quot;))')"
+      DestinationFolder="$(MSBuildProjectDirectory)\$(OutputPath)%(RecursiveDir)"
       SkipUnchangedFiles="true" />
   </Target>
 

@@ -7,6 +7,11 @@
     <StartupObject>com.example.demo.Demo</StartupObject>
   </PropertyGroup>
 
+  <ItemGroup>
+    <JvmArgs Include="-Dfile.encoding=UTF-8" />
+    <StartArgs Include="--demo" />
+  </ItemGroup>
+
   <!-- 模拟 SDK 行为 -->
   <Import Project="$(MSBuildThisFileDirectory)..\artifacts\bin\Shimakaze.Java.Sdk\release\Sdk\Sdk.targets" />
 </Project>

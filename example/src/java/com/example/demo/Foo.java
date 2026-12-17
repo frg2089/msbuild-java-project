@@ -1,7 +1,13 @@
 package com.example.demo;
 
-class Foo{
-  public static void test(){
-    System.out.println("Hello Foo!");
-  }
+public class Foo {
+    public static String hello() {
+        return "Hello Foo!";
+    }
+
+    public static class Inner {
+        public String message() {
+            return "Hello Inner!";
+        }
+    }
 }

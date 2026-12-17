@@ -18,7 +18,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <_PackageFiles Include="$(MSBuildProjectDirectory)\$(OutputPath)**\*" Exclude="$(_JarOutputPath)" />
+      <_PackageFiles Include="$(MSBuildProjectDirectory)\$(OutputPath)**\*" Exclude="$(_JarOutputPath);$(MSBuildProjectDirectory)\$(OutputPath)publish\**" />
 
       <_PackArgs Include="--create" />
       <_PackArgs Include="--file &quot;$(_JarOutputPath)&quot;" />
