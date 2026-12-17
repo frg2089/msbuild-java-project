@@ -37,4 +37,8 @@
     <Exec Command="&quot;$(PackCommand)&quot; @(_PackArgs, ' ')" WorkingDirectory="$(MSBuildProjectDirectory)\$(OutputPath)" />
   </Target>
 
+  <Target Name="Pack" DependsOnTargets="$(_PackDependsOn)" Returns="$(_JarOutputPath)">
+    <CallTarget Targets="$(PackTargets)" />
+  </Target>
+
 </Project>

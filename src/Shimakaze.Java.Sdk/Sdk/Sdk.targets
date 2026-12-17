@@ -27,17 +27,26 @@
       SkipUnchangedFiles="true" />
   </Target>
 
-  <Target Name="Build" DependsOnTargets="ResolveMavenReferences;CopyResources">
+  <Target Name="ResolveJavaProjectReferences" Condition=" '@(ProjectReference)' != '' ">
+    <MSBuild
+      Projects="@(ProjectReference)"
+      Targets="Pack"
+      BuildInParallel="$(BuildInParallel)">
+      <Output TaskParameter="TargetOutputs" ItemName="_ProjectReferenceOutputs" />
+    </MSBuild>
+    <ItemGroup>
+      <Reference Include="@(_ProjectReferenceOutputs)" />
+      <_PublishFiles Include="@(_ProjectReferenceOutputs)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="Build" DependsOnTargets="ResolveJavaProjectReferences;ResolveMavenReferences;CopyResources">
     <CallTarget Targets="$(CompileTargets)" />
   </Target>
 
   <PropertyGroup>
     <_PackDependsOn Condition=" '$(NoBuild)' != 'True' ">Build</_PackDependsOn>
   </PropertyGroup>
-
-  <Target Name="Pack" DependsOnTargets="$(_PackDependsOn)">
-    <CallTarget Targets="$(PackTargets)" />
-  </Target>
 
   <Target Name="Clean">
     <RemoveDir Directories="$(MSBuildProjectDirectory)\$(OutputPath)" />
