@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Shimakaze.Java.Sdk/Shimakaze.Java.Sdk.msbuildproj" Type="13b669be-bb05-4d04-829b-0ce9dd3960da" />
+  <Project Path="src/Shimakaze.Java.Sdk.Tasks/Shimakaze.Java.Sdk.Tasks.csproj" />
+</Solution>

@@ -9,9 +9,21 @@
     <PackageId>Shimakaze.Java.Sdk</PackageId>
     <Version>0.1.0</Version>
     <Description>MSBuild SDK for Java projects.</Description>
+
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="Sdk\**\*" Pack="true" PackagePath="Sdk\" />
+    <ProjectReference Include="..\Shimakaze.Java.Sdk.Tasks\Shimakaze.Java.Sdk.Tasks.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <OutputItemType>_TasksOutput</OutputItemType>
+    </ProjectReference>
   </ItemGroup>
+
+  <Target Name="_IncludeTasksInPackage" BeforeTargets="_GetPackageFiles" DependsOnTargets="ResolveProjectReferences">
+    <ItemGroup>
+      <None Include="@(_TasksOutput)" Pack="true" PackagePath="tasks\" />
+    </ItemGroup>
+  </Target>
 </Project>
