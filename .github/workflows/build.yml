@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: read
+  packages: read
 
 defaults:
   run:
@@ -23,14 +24,17 @@ jobs:
   build:
     name: Build & Test
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.gitversion.outputs.SemVer }}
+      short: ${{ steps.gitversion.outputs.MajorMinorPatch }}
     steps:
       - name: 签出仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: 配置 .NET 环境
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: ./global.json
 
@@ -47,9 +51,8 @@ jobs:
         id: gitversion
         run: |
           "### Version Information" >> $env:GITHUB_STEP_SUMMARY
-          '```' >> $env:GITHUB_STEP_SUMMARY
-          $Version = dotnet tool run gitver | ConvertFrom-Json
-          $Version >> $env:GITHUB_STEP_SUMMARY
+          '```' >> $env:GITHUB_STEP_SUMMARY$Version = dotnet tool run gitver | ConvertFrom-Json
+          $Version >>$env:GITHUB_STEP_SUMMARY
           '```' >> $env:GITHUB_STEP_SUMMARY
           @"
           <Project>
@@ -61,11 +64,14 @@ jobs:
               <InformationalVersion>$($Version.InformationalVersion)</InformationalVersion>
               <AssemblyVersion>$($Version.AssemblySemVer)</AssemblyVersion>
               <FileVersion>$($Version.AssemblyFileSemVer)</FileVersion>
-              <RepositoryBranch>$($Version.BranchName)</RepositoryBranch>
+              <RepositoryBranch>$($Version.Branch)</RepositoryBranch>
               <RepositoryCommit>$($Version.Sha)</RepositoryCommit>
             </PropertyGroup>
           </Project>
           "@ | Set-Content Directory.Version.props -Encoding utf8
+
+          Write-Output "SemVer=$($Version.SemVer)" >> $env:GITHUB_OUTPUT
+          Write-Output "MajorMinorPatch=$($Version.MajorMinorPatch)" >> $env:GITHUB_OUTPUT
 
       - name: 还原依赖
         run: dotnet restore --graph --artifacts-path artifacts
@@ -77,10 +83,10 @@ jobs:
         run: dotnet pack --graph --artifacts-path artifacts --configuration Release --no-restore --no-build
 
       - name: 验证 example 运行
-        run: dotnet run --project example/com.example.demo.javproj -- --help
+        run: dotnet run --project example/com.example.demo.javproj --no-build -- --help
 
       - name: 上传 NuGet 包
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nuget-packages
           path: |
@@ -88,3 +94,24 @@ jobs:
             artifacts/package/release/*.snupkg
           if-no-files-found: error
           retention-days: 3
+
+  release:
+    needs: build
+    name: 发布
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下载 NuGet 包
+        uses: actions/download-artifact@v8
+        with:
+          name: nuget-packages
+          path: nuget-packages
+
+      - name: 创建 GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: nuget-packages/**/*
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref, '-') }}
