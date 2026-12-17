@@ -14,11 +14,11 @@
 
   <Target Name="PrePackJar" DependsOnTargets="CoreCompile;CopyResources">
     <PropertyGroup>
-      <_JarOutputPath>$(MSBuildProjectDirectory)\$(OutputPath)\$(PackageName)$(PackageExt)</_JarOutputPath>
+      <_JarOutputPath>$(MSBuildProjectDirectory)\$(OutputPath)$(PackageName)$(PackageExt)</_JarOutputPath>
     </PropertyGroup>
 
     <ItemGroup>
-      <_PackageFiles Include="$(MSBuildProjectDirectory)\$(OutputPath)\**\*" Exclude="$(_JarOutputPath)" />
+      <_PackageFiles Include="$(MSBuildProjectDirectory)\$(OutputPath)**\*" Exclude="$(_JarOutputPath)" />
 
       <_PackArgs Include="--create" />
       <_PackArgs Include="--file &quot;$(_JarOutputPath)&quot;" />

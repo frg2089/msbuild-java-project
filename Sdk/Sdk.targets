@@ -5,20 +5,24 @@
   DefaultTargets="Build">
   
   <PropertyGroup>
-    <OutputPath Condition=" '$(Platform)' != 'AnyCPU' ">bin\$(Platform)\$(Configuration)</OutputPath>
-    <OutputPath Condition=" '$(Platform)' == 'AnyCPU' ">bin\$(Configuration)</OutputPath>
+    <OutputPath Condition=" '$(OutputPath)' == '' and '$(Platform)' != 'AnyCPU' ">bin\$(Platform)\$(Configuration)\</OutputPath>
+    <OutputPath Condition=" '$(OutputPath)' == '' and '$(Platform)' == 'AnyCPU' ">bin\$(Configuration)\</OutputPath>
+    <OutputPath Condition=" '$(AppendTargetFrameworkToOutputPath)' == 'True' and '$(TargetFramework)' != '' ">$(OutputPath)$(TargetFramework)\</OutputPath>
+
+    <IntermediateOutputPath Condition=" '$(IntermediateOutputPath)' == '' ">$(BaseIntermediateOutputPath)$(Configuration)\</IntermediateOutputPath>
+    <IntermediateOutputPath Condition=" '$(AppendTargetFrameworkToOutputPath)' == 'True' and '$(TargetFramework)' != '' ">$(IntermediateOutputPath)$(TargetFramework)\</IntermediateOutputPath>
   </PropertyGroup>
   
-  <Import Project="$(MSBuildThisFileDirectory)\DefaultItems.targets" Condition=" '$(EnableDefaultItems)' == 'True' " />
-  <Import Project="$(MSBuildThisFileDirectory)\Shimakaze.Java.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)Items\DefaultItems.targets" Condition=" '$(EnableDefaultItems)' == 'True' " />
+  <Import Project="$(MSBuildThisFileDirectory)Core\Shimakaze.Java.targets" />
   <Import Project="$(MSBuildProjectFullPath).user" Condition="Exists('$(MSBuildProjectFullPath).user')" />
-  <Import Project="$(MSBuildThisFileDirectory)\Compile.targets" />
-  <Import Project="$(MSBuildThisFileDirectory)\PackJar.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)Compile\Compile.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)Pack\PackJar.targets" />
 
   <Target Name="CopyResources" Condition=" '@(Resource)' != '' ">
     <Copy
       SourceFiles="@(Resource)"
-      DestinationFiles="@(Resource -> '$(MSBuildProjectDirectory)\$(OutputPath)\$([MSBuild]::MakeRelative(&quot;$(MSBuildProjectDirectory)\$(ResourcePath)&quot;, &quot;%(Identity)&quot;))')"
+      DestinationFiles="@(Resource -> '$(MSBuildProjectDirectory)\$(OutputPath)$([MSBuild]::MakeRelative(&quot;$(MSBuildProjectDirectory)\$(ResourcePath)&quot;, &quot;%(Identity)&quot;))')"
       SkipUnchangedFiles="true" />
   </Target>
 
@@ -26,7 +30,11 @@
     <CallTarget Targets="$(CompileTargets)" />
   </Target>
 
-  <Target Name="Pack">
+  <PropertyGroup>
+    <_PackDependsOn Condition=" '$(NoBuild)' != 'True' ">Build</_PackDependsOn>
+  </PropertyGroup>
+
+  <Target Name="Pack" DependsOnTargets="$(_PackDependsOn)">
     <CallTarget Targets="$(PackTargets)" />
   </Target>
 
@@ -36,11 +44,29 @@
 
   <Target Name="Rebuild" DependsOnTargets="Clean;Build" />
 
-  <Target Name="Run" DependsOnTargets="Build">
+  <Target Name="Restore" />
+
+  <Target Name="Test" DependsOnTargets="Build" />
+
+  <Target Name="Publish" DependsOnTargets="Pack">
+    <PropertyGroup>
+      <PublishDir Condition=" '$(PublishDir)' == '' ">$(OutputPath)publish\</PublishDir>
+      <_PublishOutputPath>$(MSBuildProjectDirectory)\$(PublishDir)</_PublishOutputPath>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PublishFiles Include="$(MSBuildProjectDirectory)\$(OutputPath)$(PackageName)$(PackageExt)" />
+      <_PublishFiles Include="@(Reference)" Condition=" '@(Reference)' != '' " />
+    </ItemGroup>
+    <MakeDir Directories="$(_PublishOutputPath)" />
+    <Copy SourceFiles="@(_PublishFiles)" DestinationFolder="$(_PublishOutputPath)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="ComputeRunArguments" DependsOnTargets="Build">
     <Error Condition=" '$(StartupObject)' == '' " Text="未设置 StartupObject 属性，无法运行" />
     <PropertyGroup>
       <RunCommand Condition=" '$(RunCommand)' == '' ">java</RunCommand>
-      <_RunClasspath>$(MSBuildProjectDirectory)\$(OutputPath)</_RunClasspath>
+      <RunWorkingDirectory Condition=" '$(RunWorkingDirectory)' == '' ">$(MSBuildProjectDirectory)</RunWorkingDirectory>
+      <_RunClasspath>$(MSBuildProjectDirectory)\$(OutputPath.TrimEnd('\'))</_RunClasspath>
       <_RunClasspath Condition=" '@(Reference)' != '' ">$(_RunClasspath);@(Reference -> '%(Identity)', ';')</_RunClasspath>
     </PropertyGroup>
     <ItemGroup>
@@ -49,7 +75,13 @@
       <_RunArgs Include="$(StartupObject)" />
       <_RunArgs Include="@(StartArgs)" Condition=" '@(StartArgs)' != '' " />
     </ItemGroup>
-    <Exec Command="&quot;$(RunCommand)&quot; @(_RunArgs, ' ')" />
+    <PropertyGroup>
+      <RunArguments>@(_RunArgs, ' ')</RunArguments>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="Run" DependsOnTargets="ComputeRunArguments">
+    <Exec Command="&quot;$(RunCommand)&quot; $(RunArguments)" WorkingDirectory="$(RunWorkingDirectory)" />
   </Target>
 
 </Project>

@@ -7,13 +7,20 @@
 
     <!-- 是否启用默认项目 -->
     <EnableDefaultItems Condition=" '$(EnableDefaultItems)' == '' ">True</EnableDefaultItems>
+    <EnableDefaultCompileItems Condition=" '$(EnableDefaultCompileItems)' == '' ">True</EnableDefaultCompileItems>
+    <EnableDefaultResourceItems Condition=" '$(EnableDefaultResourceItems)' == '' ">True</EnableDefaultResourceItems>
+    <EnableDefaultNoneItems Condition=" '$(EnableDefaultNoneItems)' == '' ">True</EnableDefaultNoneItems>
+
+    <!-- 输出路径配置 -->
+    <AppendTargetFrameworkToOutputPath Condition=" '$(AppendTargetFrameworkToOutputPath)' == '' ">True</AppendTargetFrameworkToOutputPath>
+    <BaseIntermediateOutputPath Condition=" '$(BaseIntermediateOutputPath)' == '' ">obj\</BaseIntermediateOutputPath>
   </PropertyGroup>
 
-  <Import Project="$(MSBuildThisFileDirectory)\Shimakaze.Java.props" />
+  <Import Project="$(MSBuildThisFileDirectory)Core\Shimakaze.Java.props" />
 
   <!-- 属性页面定义 -->
   <ItemGroup>
-    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)\JavaRules.Project.xml" Context="Project"/>
+    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)Core\JavaRules.Project.xml" Context="Project"/>
   </ItemGroup>
 
 </Project>

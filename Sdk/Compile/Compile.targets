@@ -21,7 +21,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <_CompileArgs Include="-d &quot;$(_CompileOutputPath)&quot;" />
+      <_CompileArgs Include="-d &quot;$(_CompileOutputPath.TrimEnd('\'))&quot;" />
       <_CompileArgs Include="-encoding $(DefaultEncoding)" />
       <_CompileArgs Include="-g" Condition=" '$(Configuration)' == 'Debug' " />
       <_CompileArgs Include="-source $(_TargetFrameworkVersion) -target $(_TargetFrameworkVersion)" Condition=" '$(_TargetFrameworkVersion)' == '7' or '$(_TargetFrameworkVersion)' == '8' " />
@@ -40,7 +40,7 @@
     Name="CoreCompile"
     DependsOnTargets="PreCoreCompile"
     Inputs="@(Compile)"
-    Outputs="@(Compile -> '$(_CompileOutputPath)\%(ClassFile)')">
+    Outputs="@(Compile -> '$(_CompileOutputPath)%(ClassFile)')">
     <MakeDir Directories="$(_CompileOutputPath)" />
     <Exec Command="&quot;$(CompileCommand)&quot; @(_CompileArgs, ' ')" />
   </Target>

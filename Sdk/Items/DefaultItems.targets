@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  
+  <!-- 默认项目 -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildProjectDirectory)\$(SourcePath)\**\*.java" Condition=" '$(EnableDefaultCompileItems)' == 'True' " />
+    <Resource Include="$(MSBuildProjectDirectory)\$(ResourcePath)\**\*" Condition=" '$(EnableDefaultResourceItems)' == 'True' " />
+    <None Include="$(MSBuildProjectDirectory)\**\*" Exclude="@(Compile);@(Resource);$(MSBuildProjectDirectory)\$(OutputPath)**;$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)**;$(MSBuildProjectDirectory)\.git\**;$(MSBuildProjectDirectory)\.vs\**" Condition=" '$(EnableDefaultNoneItems)' == 'True' " />
+  </ItemGroup>
+
+</Project>
