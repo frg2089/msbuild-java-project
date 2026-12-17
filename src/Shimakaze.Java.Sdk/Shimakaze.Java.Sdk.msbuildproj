@@ -7,7 +7,6 @@
     <PackageType>MSBuildSdk</PackageType>
 
     <PackageId>Shimakaze.Java.Sdk</PackageId>
-    <Version>0.1.0</Version>
     <Description>MSBuild SDK for Java projects.</Description>
 
     <NoWarn>$(NoWarn);NU5100</NoWarn>

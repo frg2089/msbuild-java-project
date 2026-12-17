@@ -4,4 +4,5 @@
 
 
   </PropertyGroup>
+  <Import Project="Directory.Version.props" Condition="Exists('Directory.Version.props')" />
 </Project>
