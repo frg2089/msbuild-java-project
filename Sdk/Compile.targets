@@ -18,17 +18,18 @@
       <_TargetFrameworkVersion Condition="$(TargetFramework.StartsWith('jdk'))">$(TargetFramework.Substring(3))</_TargetFrameworkVersion>
       
       <!-- 设置输出目录 -->
-      <CompileCommand>$(CompileCommand) -d "$(_CompileOutputPath)"</CompileCommand>
+      <CompileCommand>&quot;$(CompileCommand)&quot; -d "$(_CompileOutputPath)"</CompileCommand>
       <!-- 设置源文件编码 -->
       <CompileCommand>$(CompileCommand) -encoding $(DefaultEncoding)</CompileCommand>
       <!-- 设置目标 JVM 版本 -->
-      <CompileCommand>$(CompileCommand) --release $(_TargetFrameworkVersion)</CompileCommand>
+      <CompileCommand Condition=" '$(_TargetFrameworkVersion)' == '7' or '$(_TargetFrameworkVersion)' == '8' ">$(CompileCommand) -source $(_TargetFrameworkVersion) -target $(_TargetFrameworkVersion)</CompileCommand>
+      <CompileCommand Condition=" '$(_TargetFrameworkVersion)' != '7' and '$(_TargetFrameworkVersion)' != '8' ">$(CompileCommand) --release $(_TargetFrameworkVersion)</CompileCommand>
       <!-- 设置源文件 -->
       <CompileCommand>$(CompileCommand) @(Compile -> '"%(Identity)"', ' ')</CompileCommand>
     </PropertyGroup>
 
     <ItemGroup>
-      <Compile Update="%(Compile.Identity)" ClassFile="$(_CompileOutputPath)\%(RecursiveDir)%(Filename).class">
+      <Compile Update="%(Compile.Identity)">
         <ClassFile>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)\$(SourcePath)', '%(RecursiveDir)'))%(Filename).class</ClassFile>
       </Compile>
     </ItemGroup>
@@ -39,6 +40,7 @@
     DependsOnTargets="PreCoreCompile"
     Inputs="@(Compile)"
     Outputs="@(Compile -> '$(_CompileOutputPath)\%(ClassFile)')">
+    <MakeDir Directories="$(_CompileOutputPath)" />
     <Exec Command="$(CompileCommand)" />
   </Target>
 </Project>

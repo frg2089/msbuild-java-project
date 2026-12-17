@@ -11,6 +11,7 @@
   
   <Import Project="$(MSBuildThisFileDirectory)\DefaultItems.targets" Condition="$(UseDefaultItems)" />
   <Import Project="$(MSBuildThisFileDirectory)\Shimakaze.Java.targets" />
+  <Import Project="$(MSBuildProjectFullPath).user" Condition="Exists('$(MSBuildProjectFullPath).user')" />
   <Import Project="$(MSBuildThisFileDirectory)\Compile.targets" />
   <Import Project="$(MSBuildThisFileDirectory)\PackJar.targets" />
 
@@ -20,6 +21,17 @@
 
   <Target Name="Pack">
     <CallTarget Targets="$(PackTargets)" />
+  </Target>
+
+  <Target Name="Clean">
+    <RemoveDir Directories="$(MSBuildProjectDirectory)\$(OutputPath)" />
+  </Target>
+
+  <Target Name="Rebuild" DependsOnTargets="Clean;Build" />
+
+  <Target Name="Run" DependsOnTargets="Build">
+    <Error Condition=" '$(StartupObject)' == '' " Text="未设置 StartupObject 属性，无法运行" />
+    <Exec Command="java -cp &quot;$(MSBuildProjectDirectory)\$(OutputPath)&quot; $(StartupObject)" />
   </Target>
 
 </Project>

@@ -13,10 +13,13 @@
   </PropertyGroup>
 
   <Target Name="PrePackJar" DependsOnTargets="CoreCompile">
+    <ItemGroup>
+      <_ClassFiles Include="$(MSBuildProjectDirectory)\$(OutputPath)\**\*.class" />
+    </ItemGroup>
     <PropertyGroup>
       <_JarOutputPath>$(MSBuildProjectDirectory)\$(OutputPath)\$(PackageName)$(PackageExt)</_JarOutputPath>
 
-      <PackCommand>$(PackCommand) --create</PackCommand>
+      <PackCommand>&quot;$(PackCommand)&quot; --create</PackCommand>
       <!-- 设置输出文件 -->
       <PackCommand>$(PackCommand) --file "$(_JarOutputPath)"</PackCommand>
       <!-- 设置入口点 -->
@@ -24,14 +27,14 @@
       <!-- 设置入口点 -->
       <PackCommand Condition=" '$(Version)' != '' ">$(PackCommand) --module-version $(Version)</PackCommand>
       <!-- 设置字节码文件 -->
-      <PackCommand>$(PackCommand) @(Compile -> '"%(ClassFile)"', ' ')</PackCommand>
+      <PackCommand>$(PackCommand) @(_ClassFiles -> '"%(RecursiveDir)%(Filename)%(Extension)"', ' ')</PackCommand>
     </PropertyGroup>
   </Target>
 
   <Target
     Name="PackJar"
     DependsOnTargets="PrePackJar"
-    Inputs="%(Compile.ClassFile)"
+    Inputs="@(_ClassFiles)"
     Outputs="$(_JarOutputPath)">
     <Exec Command="$(PackCommand)" WorkingDirectory="$(MSBuildProjectDirectory)\$(OutputPath)" />
   </Target>
