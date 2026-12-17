@@ -6,6 +6,7 @@
     <DefaultEncoding>UTF-8</DefaultEncoding>
 
     <SourcePath>src\java</SourcePath>
+    <ResourcePath>src\resources</ResourcePath>
   </PropertyGroup>
 
 </Project>

@@ -12,31 +12,29 @@
     <PackTargets>PrePackJar;$(PackTargets)</PackTargets>
   </PropertyGroup>
 
-  <Target Name="PrePackJar" DependsOnTargets="CoreCompile">
-    <ItemGroup>
-      <_ClassFiles Include="$(MSBuildProjectDirectory)\$(OutputPath)\**\*.class" />
-    </ItemGroup>
+  <Target Name="PrePackJar" DependsOnTargets="CoreCompile;CopyResources">
     <PropertyGroup>
       <_JarOutputPath>$(MSBuildProjectDirectory)\$(OutputPath)\$(PackageName)$(PackageExt)</_JarOutputPath>
-
-      <PackCommand>&quot;$(PackCommand)&quot; --create</PackCommand>
-      <!-- 设置输出文件 -->
-      <PackCommand>$(PackCommand) --file "$(_JarOutputPath)"</PackCommand>
-      <!-- 设置入口点 -->
-      <PackCommand Condition=" '$(StartupObject)' != '' ">$(PackCommand) --main-class $(StartupObject)</PackCommand>
-      <!-- 设置入口点 -->
-      <PackCommand Condition=" '$(Version)' != '' ">$(PackCommand) --module-version $(Version)</PackCommand>
-      <!-- 设置字节码文件 -->
-      <PackCommand>$(PackCommand) @(_ClassFiles -> '"%(RecursiveDir)%(Filename)%(Extension)"', ' ')</PackCommand>
     </PropertyGroup>
+
+    <ItemGroup>
+      <_PackageFiles Include="$(MSBuildProjectDirectory)\$(OutputPath)\**\*" Exclude="$(_JarOutputPath)" />
+
+      <_PackArgs Include="--create" />
+      <_PackArgs Include="--file &quot;$(_JarOutputPath)&quot;" />
+      <_PackArgs Include="--main-class $(StartupObject)" Condition=" '$(StartupObject)' != '' " />
+      <_PackArgs Include="--module-version $(Version)" Condition=" '$(Version)' != '' " />
+      <_PackArgs Include="@(PackArgs)" Condition=" '@(PackArgs)' != '' " />
+      <_PackArgs Include="@(_PackageFiles -> '&quot;%(RecursiveDir)%(Filename)%(Extension)&quot;')" />
+    </ItemGroup>
   </Target>
 
   <Target
     Name="PackJar"
     DependsOnTargets="PrePackJar"
-    Inputs="@(_ClassFiles)"
+    Inputs="@(_PackageFiles)"
     Outputs="$(_JarOutputPath)">
-    <Exec Command="$(PackCommand)" WorkingDirectory="$(MSBuildProjectDirectory)\$(OutputPath)" />
+    <Exec Command="&quot;$(PackCommand)&quot; @(_PackArgs, ' ')" WorkingDirectory="$(MSBuildProjectDirectory)\$(OutputPath)" />
   </Target>
 
 </Project>

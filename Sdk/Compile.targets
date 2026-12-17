@@ -16,19 +16,20 @@
       <_CompileOutputPath>$(MSBuildProjectDirectory)\$(OutputPath)</_CompileOutputPath>
       <!-- 去掉 TargetFramework 的 jdk 前缀 -->
       <_TargetFrameworkVersion Condition="$(TargetFramework.StartsWith('jdk'))">$(TargetFramework.Substring(3))</_TargetFrameworkVersion>
-      
-      <!-- 设置输出目录 -->
-      <CompileCommand>&quot;$(CompileCommand)&quot; -d "$(_CompileOutputPath)"</CompileCommand>
-      <!-- 设置源文件编码 -->
-      <CompileCommand>$(CompileCommand) -encoding $(DefaultEncoding)</CompileCommand>
-      <!-- 设置目标 JVM 版本 -->
-      <CompileCommand Condition=" '$(_TargetFrameworkVersion)' == '7' or '$(_TargetFrameworkVersion)' == '8' ">$(CompileCommand) -source $(_TargetFrameworkVersion) -target $(_TargetFrameworkVersion)</CompileCommand>
-      <CompileCommand Condition=" '$(_TargetFrameworkVersion)' != '7' and '$(_TargetFrameworkVersion)' != '8' ">$(CompileCommand) --release $(_TargetFrameworkVersion)</CompileCommand>
-      <!-- 设置源文件 -->
-      <CompileCommand>$(CompileCommand) @(Compile -> '"%(Identity)"', ' ')</CompileCommand>
+      <!-- 拼接 Classpath -->
+      <_CompileClasspath Condition=" '@(Reference)' != '' ">@(Reference -> '%(Identity)', ';')</_CompileClasspath>
     </PropertyGroup>
 
     <ItemGroup>
+      <_CompileArgs Include="-d &quot;$(_CompileOutputPath)&quot;" />
+      <_CompileArgs Include="-encoding $(DefaultEncoding)" />
+      <_CompileArgs Include="-g" Condition=" '$(Configuration)' == 'Debug' " />
+      <_CompileArgs Include="-source $(_TargetFrameworkVersion) -target $(_TargetFrameworkVersion)" Condition=" '$(_TargetFrameworkVersion)' == '7' or '$(_TargetFrameworkVersion)' == '8' " />
+      <_CompileArgs Include="--release $(_TargetFrameworkVersion)" Condition=" '$(_TargetFrameworkVersion)' != '7' and '$(_TargetFrameworkVersion)' != '8' " />
+      <_CompileArgs Include="-cp &quot;$(_CompileClasspath)&quot;" Condition=" '$(_CompileClasspath)' != '' " />
+      <_CompileArgs Include="@(CompileArgs)" Condition=" '@(CompileArgs)' != '' " />
+      <_CompileArgs Include="@(Compile -> '&quot;%(Identity)&quot;')" />
+
       <Compile Update="%(Compile.Identity)">
         <ClassFile>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)\$(SourcePath)', '%(RecursiveDir)'))%(Filename).class</ClassFile>
       </Compile>
@@ -41,6 +42,6 @@
     Inputs="@(Compile)"
     Outputs="@(Compile -> '$(_CompileOutputPath)\%(ClassFile)')">
     <MakeDir Directories="$(_CompileOutputPath)" />
-    <Exec Command="$(CompileCommand)" />
+    <Exec Command="&quot;$(CompileCommand)&quot; @(_CompileArgs, ' ')" />
   </Target>
 </Project>

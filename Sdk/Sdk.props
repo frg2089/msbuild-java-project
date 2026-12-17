@@ -5,8 +5,8 @@
     <Platform>AnyCPU</Platform>
     <Configuration>Debug</Configuration>
 
-    <!-- 是否使用默认项目 -->
-    <UseDefaultItems Condition=" '$(UseDefaultItems)' == '' ">True</UseDefaultItems>
+    <!-- 是否启用默认项目 -->
+    <EnableDefaultItems Condition=" '$(EnableDefaultItems)' == '' ">True</EnableDefaultItems>
   </PropertyGroup>
 
   <Import Project="$(MSBuildThisFileDirectory)\Shimakaze.Java.props" />

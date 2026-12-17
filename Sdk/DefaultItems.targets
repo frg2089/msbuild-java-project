@@ -4,7 +4,8 @@
   <!-- 默认项目 -->
   <ItemGroup>
     <Compile Include="$(MSBuildProjectDirectory)\$(SourcePath)\**\*.java" />
-    <None Include="$(MSBuildProjectDirectory)\**\*" Exclude="@(Compile);$(MSBuildProjectDirectory)\$(OutputPath)\**;$(MSBuildProjectDirectory)\obj\**;$(MSBuildProjectDirectory)\.git\**;$(MSBuildProjectDirectory)\.vs\**" />
+    <Resource Include="$(MSBuildProjectDirectory)\$(ResourcePath)\**\*" />
+    <None Include="$(MSBuildProjectDirectory)\**\*" Exclude="@(Compile);@(Resource);$(MSBuildProjectDirectory)\$(OutputPath)\**;$(MSBuildProjectDirectory)\obj\**;$(MSBuildProjectDirectory)\.git\**;$(MSBuildProjectDirectory)\.vs\**" />
   </ItemGroup>
 
 </Project>
