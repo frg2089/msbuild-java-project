@@ -37,6 +37,7 @@ public sealed class ResolveMavenReferencesTask : Task
 
         var resolved = new List<ITaskItem>();
         var pack = new List<ITaskItem>();
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var item in References)
         {
@@ -57,7 +58,6 @@ public sealed class ResolveMavenReferencesTask : Task
 
             var groupId = parts[0].Trim();
             var artifactId = parts[1].Trim();
-            var groupPath = groupId.Replace('.', '/');
 
             var repo = item.GetMetadata("Repository");
             if (string.IsNullOrWhiteSpace(repo))
@@ -72,43 +72,146 @@ public sealed class ResolveMavenReferencesTask : Task
             }
 
             var filename = item.GetMetadata("ArtifactFilename");
-            if (string.IsNullOrWhiteSpace(filename))
-                filename = $"{artifactId}-{version}.jar";
-
-            var targetDir = Path.Combine(localRepo, groupId.Replace('.', Path.DirectorySeparatorChar), artifactId, version);
-            var targetFile = Path.Combine(targetDir, filename);
-
-            if (!File.Exists(targetFile))
-            {
-                var url = $"{repoUrl.TrimEnd('/')}/{groupPath}/{artifactId}/{version}/{filename}";
-                Log.LogMessage(MessageImportance.Normal, $"Downloading {url} -> {targetFile}");
-                try
-                {
-                    Directory.CreateDirectory(targetDir);
-                    using var stream = Http.GetStreamAsync(url).GetAwaiter().GetResult();
-                    using var fs = File.Create(targetFile);
-                    stream.CopyTo(fs);
-                }
-                catch (Exception ex)
-                {
-                    if (File.Exists(targetFile))
-                        File.Delete(targetFile);
-                    Log.LogError($"下载 Maven 制品失败 ({url}): {ex.Message}");
-                    return false;
-                }
-            }
-
-            var refItem = new TaskItem(targetFile);
-            resolved.Add(refItem);
-
             var shouldPack = !string.Equals(item.GetMetadata("Pack"), "false", StringComparison.OrdinalIgnoreCase);
-            if (shouldPack)
-                pack.Add(refItem);
+
+            if (!ResolveArtifactRecursive(groupId, artifactId, version, repoUrl, filename, shouldPack, localRepo, mirrors, visited, resolved, pack))
+                return false;
         }
 
         ResolvedReferences = [.. resolved];
         PackReferences = [.. pack];
         return true;
+    }
+
+    private bool ResolveArtifactRecursive(
+        string groupId,
+        string artifactId,
+        string version,
+        string repoUrl,
+        string? customFilename,
+        bool shouldPack,
+        string localRepo,
+        List<(string MirrorOf, string Url)> mirrors,
+        HashSet<string> visited,
+        List<ITaskItem> resolved,
+        List<ITaskItem> pack)
+    {
+        var key = $"{groupId}:{artifactId}:{version}";
+        if (!visited.Add(key))
+            return true;
+
+        var groupPath = groupId.Replace('.', '/');
+        var filename = string.IsNullOrWhiteSpace(customFilename) ? $"{artifactId}-{version}.jar" : customFilename!;
+        var targetDir = Path.Combine(localRepo, groupId.Replace('.', Path.DirectorySeparatorChar), artifactId, version);
+        var targetFile = Path.Combine(targetDir, filename);
+
+        if (!DownloadIfMissing($"{repoUrl.TrimEnd('/')}/{groupPath}/{artifactId}/{version}/{filename}", targetFile))
+            return false;
+
+        var refItem = new TaskItem(targetFile);
+        resolved.Add(refItem);
+        if (shouldPack)
+            pack.Add(refItem);
+
+        var pomFilename = $"{artifactId}-{version}.pom";
+        var pomFile = Path.Combine(targetDir, pomFilename);
+        if (!DownloadIfMissing($"{repoUrl.TrimEnd('/')}/{groupPath}/{artifactId}/{version}/{pomFilename}", pomFile, optional: true))
+            return true;
+
+        if (!File.Exists(pomFile))
+            return true;
+
+        try
+        {
+            var doc = XDocument.Load(pomFile);
+            var root = doc.Root;
+            if (root is null)
+                return true;
+
+            var ns = root.Name.Namespace;
+            var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["project.groupId"] = groupId,
+                ["project.artifactId"] = artifactId,
+                ["project.version"] = version
+            };
+
+            var propsElem = root.Element(ns + "properties");
+            if (propsElem is not null)
+            {
+                foreach (var p in propsElem.Elements())
+                    props[p.Name.LocalName] = p.Value.Trim();
+            }
+
+            var depsElem = root.Element(ns + "dependencies");
+            if (depsElem is not null)
+            {
+                foreach (var dep in depsElem.Elements(ns + "dependency"))
+                {
+                    var scope = dep.Element(ns + "scope")?.Value?.Trim();
+                    if (!string.IsNullOrEmpty(scope) &&
+                        !string.Equals(scope, "compile", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(scope, "runtime", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    var optional = dep.Element(ns + "optional")?.Value?.Trim();
+                    if (string.Equals(optional, "true", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    var depGroup = ResolveProps(dep.Element(ns + "groupId")?.Value?.Trim(), props);
+                    var depArtifact = ResolveProps(dep.Element(ns + "artifactId")?.Value?.Trim(), props);
+                    var depVersion = ResolveProps(dep.Element(ns + "version")?.Value?.Trim(), props);
+
+                    if (string.IsNullOrWhiteSpace(depGroup) || string.IsNullOrWhiteSpace(depArtifact) || string.IsNullOrWhiteSpace(depVersion))
+                        continue;
+
+                    if (!ResolveArtifactRecursive(depGroup!, depArtifact!, depVersion!, repoUrl, null, shouldPack, localRepo, mirrors, visited, resolved, pack))
+                        return false;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.LogWarning($"解析 POM 失败 ({pomFile}): {ex.Message}");
+        }
+
+        return true;
+    }
+
+    private bool DownloadIfMissing(string url, string targetFile, bool optional = false)
+    {
+        if (File.Exists(targetFile))
+            return true;
+
+        Log.LogMessage(MessageImportance.Normal, $"Downloading {url} -> {targetFile}");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(targetFile)!);
+            using var stream = Http.GetStreamAsync(url).GetAwaiter().GetResult();
+            using var fs = File.Create(targetFile);
+            stream.CopyTo(fs);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            if (File.Exists(targetFile))
+                File.Delete(targetFile);
+            if (optional)
+                return false;
+            Log.LogError($"下载 Maven 制品失败 ({url}): {ex.Message}");
+            return false;
+        }
+    }
+
+    private static string? ResolveProps(string? value, Dictionary<string, string> props)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return value;
+
+        var result = value!;
+        foreach (var kv in props)
+            result = result.Replace($"${{{kv.Key}}}", kv.Value);
+        return result;
     }
 
     private (string LocalRepo, List<(string MirrorOf, string Url)> Mirrors) LoadSettings()

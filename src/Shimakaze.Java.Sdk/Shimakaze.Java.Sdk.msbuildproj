@@ -26,4 +26,12 @@
       <None Include="@(_TasksOutput)" Pack="true" PackagePath="tasks\" />
     </ItemGroup>
   </Target>
+
+  <Target Name="CopySdkToOutput" AfterTargets="Build" DependsOnTargets="ResolveProjectReferences">
+    <ItemGroup>
+      <_SdkFiles Include="Sdk\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_SdkFiles)" DestinationFiles="@(_SdkFiles -> '$(OutputPath)Sdk\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_TasksOutput)" DestinationFolder="$(OutputPath)tasks\" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

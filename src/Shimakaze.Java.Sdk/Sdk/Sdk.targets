@@ -27,10 +27,17 @@
       SkipUnchangedFiles="true" />
   </Target>
 
+  <Target Name="GetJavaReferences" DependsOnTargets="Pack" Returns="@(_AllJavaReferences)">
+    <ItemGroup>
+      <_AllJavaReferences Include="$(_JarOutputPath)" />
+      <_AllJavaReferences Include="@(Reference)" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="ResolveJavaProjectReferences" Condition=" '@(ProjectReference)' != '' ">
     <MSBuild
       Projects="@(ProjectReference)"
-      Targets="Pack"
+      Targets="GetJavaReferences"
       BuildInParallel="$(BuildInParallel)">
       <Output TaskParameter="TargetOutputs" ItemName="_ProjectReferenceOutputs" />
     </MSBuild>
