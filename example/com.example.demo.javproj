@@ -1,6 +1,6 @@
 <Project>
   <!-- 模拟 SDK 行为 -->
-  <Import Project="$(MSBuildThisFileDirectory)\..\Sdk\Sdk.props" />
+  <Import Project="$(MSBuildThisFileDirectory)..\src\Shimakaze.Java.Sdk\Sdk\Sdk.props" />
 
   <PropertyGroup>
     <TargetFramework>jdk11</TargetFramework>
@@ -8,5 +8,5 @@
   </PropertyGroup>
 
   <!-- 模拟 SDK 行为 -->
-  <Import Project="$(MSBuildThisFileDirectory)\..\Sdk\Sdk.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)..\src\Shimakaze.Java.Sdk\Sdk\Sdk.targets" />
 </Project>
